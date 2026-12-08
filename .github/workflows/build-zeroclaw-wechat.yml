@@ -1,0 +1,47 @@
+name: Build ZeroClaw (WeChat enabled)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build Windows exe with channel-wechat
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Install Rust
+      shell: powershell
+      run: |
+        choco install rustup.install -y
+        rustup default stable
+        rustup target add x86_64-pc-windows-msvc
+
+    - name: Clone ZeroClaw
+      shell: powershell
+      run: |
+        git clone --depth=1 --branch v0.9.0 https://github.com/zeroclaw-labs/zeroclaw.git zeroclaw-src
+
+    - name: Build (ci-all + embedded-web)
+      shell: powershell
+      working-directory: zeroclaw-src
+      run: |
+        cargo build --release --locked --bin zeroclaw --features ci-all,embedded-web
+
+    - name: Collect artifacts
+      shell: powershell
+      run: |
+        New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+        Copy-Item zeroclaw-src/target/release/zeroclaw.exe artifacts/zeroclaw-wechat.exe
+        if (Test-Path zeroclaw-src/web/dist/index.html) {
+          Copy-Item zeroclaw-src/web/dist -Destination artifacts/web/dist -Recurse -Force
+        }
+
+    - name: Upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: zeroclaw-wechat-win
+        path: artifacts/**
+        retention-days: 7
