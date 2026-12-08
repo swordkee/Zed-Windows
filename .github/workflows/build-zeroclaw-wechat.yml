@@ -17,7 +17,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
-    - name: Show toolchain (windows-latest has Rust preinstalled)
+    - name: Show toolchain
       shell: pwsh
       run: |
         rustc --version
@@ -28,11 +28,11 @@ jobs:
       run: |
         git clone --depth=1 --branch v0.9.0 https://github.com/zeroclaw-labs/zeroclaw.git zeroclaw-src
 
-    - name: Build (ci-all + embedded-web)
+    - name: Build (minimal: agent + gateway + lark + wechat + web)
       shell: pwsh
       working-directory: zeroclaw-src
       run: |
-        cargo build --release --locked --bin zeroclaw --features ci-all,embedded-web
+        cargo build --release --locked --bin zeroclaw --no-default-features --features agent-runtime,gateway,channel-lark,channel-wechat,embedded-web,observability-prometheus,schema-export
 
     - name: Collect artifacts
       shell: pwsh
