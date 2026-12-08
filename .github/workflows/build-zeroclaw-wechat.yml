@@ -2,6 +2,11 @@ name: Build ZeroClaw (WeChat enabled)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-zeroclaw-wechat.yml'
+      - 'trigger-build.txt'
 
 jobs:
   build:
