@@ -32,7 +32,7 @@ jobs:
       shell: pwsh
       working-directory: zeroclaw-src
       run: |
-        cargo build --release --locked --bin zeroclaw --no-default-features --features agent-runtime,gateway,channel-lark,channel-wechat,embedded-web,observability-prometheus,schema-export
+        cargo build --release --locked --bin zeroclaw --no-default-features --features agent-runtime,gateway,channel-lark,channel-wechat,observability-prometheus,schema-export
 
     - name: Collect artifacts
       shell: pwsh
