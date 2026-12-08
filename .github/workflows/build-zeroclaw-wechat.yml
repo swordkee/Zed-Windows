@@ -17,32 +17,28 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
 
-    - name: Install Rust
-      shell: powershell
+    - name: Show toolchain (windows-latest has Rust preinstalled)
+      shell: pwsh
       run: |
-        choco install rustup.install -y
-        rustup default stable
-        rustup target add x86_64-pc-windows-msvc
+        rustc --version
+        cargo --version
 
-    - name: Clone ZeroClaw
-      shell: powershell
+    - name: Clone ZeroClaw v0.9.0
+      shell: pwsh
       run: |
         git clone --depth=1 --branch v0.9.0 https://github.com/zeroclaw-labs/zeroclaw.git zeroclaw-src
 
     - name: Build (ci-all + embedded-web)
-      shell: powershell
+      shell: pwsh
       working-directory: zeroclaw-src
       run: |
         cargo build --release --locked --bin zeroclaw --features ci-all,embedded-web
 
     - name: Collect artifacts
-      shell: powershell
+      shell: pwsh
       run: |
         New-Item -ItemType Directory -Force -Path artifacts | Out-Null
         Copy-Item zeroclaw-src/target/release/zeroclaw.exe artifacts/zeroclaw-wechat.exe
-        if (Test-Path zeroclaw-src/web/dist/index.html) {
-          Copy-Item zeroclaw-src/web/dist -Destination artifacts/web/dist -Recurse -Force
-        }
 
     - name: Upload
       uses: actions/upload-artifact@v4
