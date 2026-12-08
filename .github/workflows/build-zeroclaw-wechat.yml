@@ -28,7 +28,7 @@ jobs:
       run: |
         git clone --depth=1 --branch v0.9.0 https://github.com/zeroclaw-labs/zeroclaw.git zeroclaw-src
 
-    - name: Build (minimal: agent + gateway + lark + wechat + web)
+    - name: Build minimal Windows exe with wechat
       shell: pwsh
       working-directory: zeroclaw-src
       run: |
