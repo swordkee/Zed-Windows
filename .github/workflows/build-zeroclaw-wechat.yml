@@ -1,4 +1,4 @@
-name: Build ZeroClaw (WeChat enabled)
+name: Build ZeroClaw (WeChat + plugins enabled)
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    name: Build Windows exe with channel-wechat
+    name: Build Windows exe with channel-wechat + wasm plugins
     runs-on: windows-latest
 
     steps:
@@ -28,11 +28,11 @@ jobs:
       run: |
         git clone --depth=1 --branch v0.9.0 https://github.com/zeroclaw-labs/zeroclaw.git zeroclaw-src
 
-    - name: Build minimal Windows exe with wechat
+    - name: Build Windows exe (wechat + plugins-wasm-cranelift)
       shell: pwsh
       working-directory: zeroclaw-src
       run: |
-        cargo build --release --locked --bin zeroclaw --no-default-features --features agent-runtime,gateway,channel-lark,channel-wechat,observability-prometheus,schema-export,tool-opencode-cli
+        cargo build --release --locked --bin zeroclaw --no-default-features --features agent-runtime,gateway,channel-lark,channel-wechat,observability-prometheus,schema-export,tool-opencode-cli,plugins-wasm-cranelift
 
     - name: Collect artifacts
       shell: pwsh
@@ -40,9 +40,29 @@ jobs:
         New-Item -ItemType Directory -Force -Path artifacts | Out-Null
         Copy-Item zeroclaw-src/target/release/zeroclaw.exe artifacts/zeroclaw-wechat.exe
 
-    - name: Upload
+    - name: Verify plugin subcommand present (fail-closed)
+      shell: pwsh
+      run: |
+        $help = (& artifacts/zeroclaw-wechat.exe --help 2>&1 | Out-String)
+        Write-Host $help
+        if ($help -notmatch '(?m)^\s*plugin\s') { throw "built binary has NO plugin subcommand (plugins-wasm feature not compiled)" }
+        Write-Host "OK: plugin subcommand present"
+
+    - name: Upload workflow artifact
       uses: actions/upload-artifact@v4
       with:
         name: zeroclaw-wechat-win
         path: artifacts/**
         retention-days: 7
+
+    - name: Publish public release asset
+      if: github.ref == 'refs/heads/main'
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release view zc-wechat-plugins > $null 2>&1
+        if ($LASTEXITCODE -ne 0) {
+          gh release create zc-wechat-plugins --title "ZeroClaw wechat + wasm-plugins build" --notes "Auto-built from zeroclaw v0.9.0 with channel-wechat + plugins-wasm-cranelift"
+        }
+        gh release upload zc-wechat-plugins artifacts/zeroclaw-wechat.exe --clobber
